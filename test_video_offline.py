@@ -50,11 +50,11 @@ with tempfile.TemporaryDirectory() as tmpdir:
             if kind is None:
                 self.media = None
             elif kind == 'preview':
-                self.media = mod.types.MessageMediaWebPage()
+                self.media = mod.types.MessageMediaWebPage.__new__(mod.types.MessageMediaWebPage)
             elif kind == 'photo':
-                self.media = mod.types.MessageMediaPhoto()
+                self.media = mod.types.MessageMediaPhoto.__new__(mod.types.MessageMediaPhoto)
             else:
-                self.media = mod.types.MessageMediaDocument()
+                self.media = mod.types.MessageMediaDocument.__new__(mod.types.MessageMediaDocument)
 
     v266 = Msg(266,'Видео.mp4','video/mp4')
     t267 = Msg(267,'Обычная текстовая публикация')
