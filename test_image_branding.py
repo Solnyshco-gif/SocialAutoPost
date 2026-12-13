@@ -12,7 +12,7 @@ from unittest.mock import patch
 from pathlib import Path
 from email.parser import BytesParser
 from email.policy import default
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageDraw
 import image_branding as brand
 from tg_protected_bridge import BotAPI, connect_db, enqueue_updates, publish_pending, saved_offset
 
@@ -34,7 +34,18 @@ class BrandTest(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory(); self.root=Path(self.tmp.name)
         self.src=self.root/'source.png'; Image.new('RGB',(800,500),(10,20,30)).save(self.src)
-    def tearDown(self): self.tmp.cleanup()
+        # Use a generated test fixture instead of depending on private channel artwork.
+        self.logo=self.root/'test_logo.png'
+        stamp=Image.new('RGBA',(100,100),(0,0,0,0))
+        ImageDraw.Draw(stamp).ellipse((10,10,90,90),fill=(255,255,255,255))
+        stamp.save(self.logo)
+        self.previous_logo=brand.LOGO
+        brand.LOGO=self.logo
+        brand._logo.cache_clear()
+    def tearDown(self):
+        brand.LOGO=self.previous_logo
+        brand._logo.cache_clear()
+        self.tmp.cleanup()
     def test_formats_and_placement(self):
         for fmt in ('JPEG','PNG','WEBP','BMP','TIFF','GIF','AVIF'):
             for size in ((900,500),(500,900),(600,600)):
