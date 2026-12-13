@@ -43,6 +43,10 @@ For a source using a public Telegram channel, configure `TG_API_ID`, `TG_API_HAS
 
 **Important:** Do not start multiple workers on the same Telegram account/state directory at the same time. Automatic retries can encounter unknown delivery states after network failures. Check destination posts before confirming or retrying pending items. For operational recovery and release history, see [the Russian changelog](docs/CHANGELOG_RU.md).
 
+## Optional image branding
+
+Image branding is disabled by default. To enable it, place your own `channel_logo.png` in the project root and set `IMAGE_LOGO_ENABLED=1`. The logo is intentionally not distributed with the public project; contributors should use artwork they have permission to publish.
+
 ## Tests
 
 ```bash
