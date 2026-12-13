@@ -43,3 +43,6 @@ dist/
 .vscode/
 .DS_Store
 *.zip
+
+# Private branding assets (bring your own)
+channel_logo.png
