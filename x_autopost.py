@@ -82,24 +82,34 @@ def shorten(text):
     return part + '…'
 
 def image_jpg(path):
+    """Prepare a JPEG atomically so failed conversions cannot leave partial files."""
+    path = Path(path)
     target = path.with_name(path.name + '.x-prepared.jpg')
+    fd, temporary_name = tempfile.mkstemp(prefix='.x-image-', suffix='.jpg', dir=path.parent)
+    os.close(fd)
+    temporary = Path(temporary_name)
     try:
-        with Image.open(path) as src:
-            if getattr(src, 'is_animated', False):
-                raise XError('Анимированные изображения не поддерживаются очередью X')
-            # JPEG can be downsampled during decode; other formats are bounded before decode.
-            src.draft('RGB', (2048, 2048))
-            if src.width * src.height > 12_000_000:
-                raise XError('Фото слишком большое для безопасной обработки X')
-            src.thumbnail((2048, 2048))
-            img = ImageOps.exif_transpose(src).convert('RGBA')
-            bg = Image.new('RGB', img.size, 'white'); bg.paste(img, mask=img.getchannel('A'))
-            bg.save(target, 'JPEG', quality=88, optimize=True)
-        if target.stat().st_size > 5_000_000:
-            raise XError('Фото превышает локальный лимит 5 МБ')
-        return target
-    except (OSError, ValueError, Image.DecompressionBombError):
-        raise XError('Не удалось подготовить JPG для X') from None
+        try:
+            with Image.open(path) as src:
+                if getattr(src, 'is_animated', False):
+                    raise XError('Анимированные изображения не поддерживаются очередью X')
+                # JPEG can be downsampled during decode; other formats are bounded before decode.
+                src.draft('RGB', (2048, 2048))
+                if src.width * src.height > 12_000_000:
+                    raise XError('Фото слишком большое для безопасной обработки X')
+                src.thumbnail((2048, 2048))
+                img = ImageOps.exif_transpose(src).convert('RGBA')
+                bg = Image.new('RGB', img.size, 'white')
+                bg.paste(img, mask=img.getchannel('A'))
+                bg.save(temporary, 'JPEG', quality=88, optimize=True)
+            if temporary.stat().st_size > 5_000_000:
+                raise XError('Фото превышает локальный лимит 5 МБ')
+            os.replace(temporary, target)
+            return target
+        except (OSError, ValueError, Image.DecompressionBombError):
+            raise XError('Не удалось подготовить JPG для X') from None
+    finally:
+        temporary.unlink(missing_ok=True)
 
 class XClient:
     def __init__(self, directory, session=None):

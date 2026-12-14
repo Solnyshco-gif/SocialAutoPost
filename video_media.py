@@ -37,8 +37,16 @@ def sidecar(path):
     return Path(path).with_name(Path(path).name + '.v27.mp4')
 
 def upload_path(path):
-    prepared = sidecar(path)
-    return prepared if prepared.is_file() else Path(path)
+    """Reject an outdated or incomplete prepared video instead of uploading it."""
+    original = Path(path)
+    prepared = sidecar(original)
+    if not prepared.is_file():
+        return original
+    source_stat = original.stat()
+    prepared_stat = prepared.stat()
+    if prepared_stat.st_size == 0 or prepared_stat.st_mtime_ns < source_stat.st_mtime_ns:
+        raise VideoValidationError('Видео: подготовленный MP4 устарел или пуст; требуется повторная подготовка')
+    return prepared
 
 def prepare(path):
     path = Path(path)
